@@ -34,6 +34,15 @@ Two real runs (2026-12-02, live data):
 | BONK | PASS | 75/100 | $192.7M mcap, $27.2M 24h volume, mint + freeze revoked |
 | BERN (BonkEarn) | CAUTION | 57/100 | $756k mcap, $1.2k 24h volume (0.2% of mcap), 98% below ATH |
 
+## Screenshots
+
+Real terminal output from live runs on 2026-12-04 (no key set, so the two
+key-gated checks show as unavailable rather than guessed):
+
+![BONK run — PASS 75/100](assets/screenshot-bonk.png)
+
+![BERN run — CAUTION 57/100](assets/screenshot-bern.png)
+
 ## Install
 
 None. Python 3.10+ standard library only — no pip packages.
