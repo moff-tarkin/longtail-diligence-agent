@@ -13,8 +13,10 @@ then prints a scored verdict with a source for every number.
 
 Environment:
     COINGECKO_API_KEY       optional; unlocks CoinGecko onchain endpoints
-                            (pool liquidity, pool age). Without it those
-                            checks are reported as unavailable, not guessed.
+                            (pool liquidity, pool age, and the holder-
+                            concentration fallback when Solana RPC is
+                            rate-limited). Without it those checks are
+                            reported as unavailable, not guessed.
     COINGECKO_API_KEY_TYPE  "pro" or "demo" (default: auto-detect).
 
 No other network calls are made: api.coingecko.com and the Solana public RPC
@@ -137,14 +139,34 @@ def collect(client, solana, query):
                             f"(slot {slot}); owner "
                             f"{mint_info.get('owner')}"))
         top10_share, _accounts, _slot = solana.top_holder_share(mint)
+        holder_source = None
         if top10_share is not None:
-            sources.append(("Holder concentration",
-                            f"Solana RPC getTokenLargestAccounts + "
-                            f"getTokenSupply {mint}"))
+            holder_source = (f"Solana RPC getTokenLargestAccounts + "
+                             f"getTokenSupply {mint}")
+        else:
+            # Fallback: CoinGecko onchain top holders (API key required).
+            # Sums the percentage field of the top-10 holders.
+            try:
+                resp = client.onchain_token_holders(mint)
+                holders = ((resp.get("data") or {}).get("attributes") or {}
+                           ).get("holders") or []
+                pcts = [float(h.get("percentage")) for h in holders
+                        if h.get("percentage") is not None]
+                if len(pcts) >= 10:
+                    top10_share = sum(pcts[:10]) / 100.0
+                    holder_source = (
+                        "CoinGecko API GET /api/v3/onchain/networks/solana/"
+                        f"tokens/{mint}/top_holders (Analyst key; "
+                        f"top 10 own {top10_share * 100:.1f}%)")
+            except (CoinGeckoError, ValueError, TypeError):
+                pass
+        if top10_share is not None:
+            sources.append(("Holder concentration", holder_source))
         else:
             sources.append(("Holder concentration",
                             "unavailable — Solana public RPC rate-limited "
-                            "getTokenLargestAccounts after retries"))
+                            "getTokenLargestAccounts after retries; CoinGecko "
+                            "top_holders also unavailable (needs an API key)"))
 
     # CoinGecko onchain pools + total reserve — needs an API key.
     pools = None

@@ -9,6 +9,9 @@ Endpoints used (verified live against https://docs.coingecko.com on 2026-12-02):
   - GET /api/v3/coins/{id}/ohlc?vs_currency=usd&days=N
   - GET /api/v3/onchain/networks/solana/tokens/{address}        (KEY REQUIRED)
   - GET /api/v3/onchain/networks/solana/tokens/{address}/pools  (KEY REQUIRED)
+  - GET /api/v3/onchain/networks/solana/tokens/{address}/top_holders?holders=10
+                                                                (KEY REQUIRED;
+                                                                 Analyst+)
 
 Auth: no key is needed for the market-data endpoints above. The onchain
 endpoints return HTTP 401 without a key ("Requests without API key are not
@@ -162,6 +165,15 @@ class CoinGeckoClient:
             key_required=True)
 
     def onchain_token_holders(self, mint_address):
+        """Top-10 holders via CoinGecko onchain (Analyst plan and above).
+
+        Verified live 2026-12-04 with the hackathon Analyst key:
+        GET /api/v3/onchain/networks/solana/tokens/{address}/top_holders
+        ?holders=10 returns data.attributes.holders[] with rank, address,
+        amount, percentage (share of supply, e.g. "10.3951") and value.
+        The earlier /holders path returns 404 — it does not exist.
+        """
         return self._get(
-            f"/onchain/networks/solana/tokens/{mint_address}/holders",
+            f"/onchain/networks/solana/tokens/{mint_address}/top_holders",
+            {"holders": "10"},
             key_required=True)

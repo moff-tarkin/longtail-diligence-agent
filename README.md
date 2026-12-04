@@ -111,8 +111,9 @@ on 2026-12-02:
 | `GET /api/v3/coins/{id}/market_chart?vs_currency=usd&days=7` | 7-day daily prices → realised volatility |
 | `GET /api/v3/onchain/networks/solana/tokens/{address}` | Total pool reserve (`total_reserve_in_usd`) — **API key required** |
 | `GET /api/v3/onchain/networks/solana/tokens/{address}/pools` | Per-pool liquidity (`reserve_in_usd`) and pool age (`pool_created_at`) — **API key required** |
+| `GET /api/v3/onchain/networks/solana/tokens/{address}/top_holders?holders=10` | Top-10 holder shares (`percentage`) — **API key required, Analyst plan and above**; used as the fallback when Solana RPC rate-limits `getTokenLargestAccounts`. The `/holders` path does not exist (404) — `top_holders` is the real endpoint. |
 
-No key is needed for the first four endpoints. The two onchain endpoints
+No key is needed for the first four endpoints. The three onchain endpoints
 return HTTP 401 without a key — the agent reports the pool-liquidity check
 as unavailable in that case and scores it neutral, rather than guessing.
 
@@ -121,6 +122,12 @@ With a key, set `COINGECKO_API_KEY` (see `.env.example`). Demo keys use
 (including the hackathon Analyst key) use `pro-api.coingecko.com` with
 `x-cg-pro-api-key`. Set `COINGECKO_API_KEY_TYPE=pro|demo` to force one, or
 leave it unset to auto-detect.
+
+Verified live with the hackathon Analyst key on 2026-12-04: BONK's
+`top_holders` returns a 40.6% top-10 share (7/20 on the holders check) and
+`total_reserve_in_usd` is $1,394,637 (10/10 on pool liquidity), lifting BONK
+from 75/100 to **77/100 — still PASS**. Without a key the same run scores
+75/100 with both checks neutral.
 
 ## Solana integration
 
@@ -137,10 +144,11 @@ Onchain verification runs directly against the Solana public JSON-RPC
 
 Known limitation: the public RPC rate-limits `getTokenLargestAccounts`
 heavily from shared IPs — during testing it returned HTTP 429 on every
-attempt even with backoff. When that happens the agent reports holder
-concentration as unavailable (neutral score) instead of inventing a number.
-With a CoinGecko API key, the onchain holders endpoint is the planned
-fallback for this check.
+attempt even with backoff. When that happens the agent falls back to
+CoinGecko's `top_holders` endpoint (API key required; implemented
+2026-12-04, verified live with the Analyst key — BONK top-10 share 40.6%).
+Only if both sources fail does it report holder concentration as unavailable
+(neutral score) instead of inventing a number.
 
 ## Project layout
 
